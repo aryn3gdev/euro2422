@@ -3,7 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const port = 8424;
+const port = Number(process.env.PORT) || 8424;
 const api = "https://24data.ptfs.app";
 const clients = new Set();
 const streams = ["main", "event"];
@@ -92,7 +92,11 @@ const assets = new Map([
 const types = {".html":"text/html; charset=utf-8", ".png":"image/png",
     ".svg":"image/svg+xml", ".md":"text/plain; charset=utf-8"};
 const server = http.createServer((req, res) => {
-    if (!["127.0.0.1:" + port, "localhost:" + port].includes(req.headers.host)) return res.writeHead(403).end();
+    if (process.env.RENDER === "true") {
+        if (!req.headers.host) return res.writeHead(403).end();
+    } else if (!["127.0.0.1:" + port, "localhost:" + port].includes(req.headers.host)) {
+        return res.writeHead(403).end();
+    }
     if (req.url === "/message" && req.method === "POST") return privateMessage(req, res);
     if (req.method !== "GET") return res.writeHead(405).end();
     const [route, query] = req.url.split("?");
@@ -205,7 +209,7 @@ function connect() {
         retry = Math.min(60000, retry * 2);
     };
 }
-server.listen(port, "127.0.0.1", () => {
+server.listen(port, "0.0.0.0", () => {
     console.log("Euro24 running at http://127.0.0.1:" + port);
     connect();
     setInterval(() => {
